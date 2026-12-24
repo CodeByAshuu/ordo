@@ -1,7 +1,8 @@
-import { CheckCircle2, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../components/AuthLayout';
+import { useAuth } from '../hooks/useAuth';
 
 function GoogleIcon() {
   return (
@@ -55,7 +56,10 @@ function SignupPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
+  const { register } = useAuth();
+  const navigate = useNavigate();
 
   const strength = getPasswordStrength(password);
 
@@ -81,18 +85,28 @@ function SignupPage() {
     return nextErrors;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setIsSuccess(false);
+    setServerError('');
     const validationErrors = validate();
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) return;
 
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      await register({ name: fullName, email, password });
       setIsSuccess(true);
-    }, 600);
+      setTimeout(() => {
+        navigate('/login', { replace: true });
+      }, 900);
+    } catch (error) {
+      setServerError(
+        error.response?.data?.message || 'Unable to create account. Please try again.'
+      );
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -105,13 +119,23 @@ function SignupPage() {
           Start managing queues effortlessly with Ordo.
         </p>
 
+        {serverError && (
+          <div
+            role="alert"
+            className="mt-5 flex items-start gap-2.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-3 text-sm text-[#991B1B]"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+            <span>{serverError}</span>
+          </div>
+        )}
+
         {isSuccess && (
           <div
             role="status"
             className="mt-5 flex items-start gap-2.5 rounded-lg border border-[#BBF7D0] bg-[#DCFCE7] px-3.5 py-3 text-sm text-[#14532D]"
           >
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" />
-            <span>Account details validated! Backend registration will be connected next.</span>
+            <span>Account created! Redirecting to sign in...</span>
           </div>
         )}
 

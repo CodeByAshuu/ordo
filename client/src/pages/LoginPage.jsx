@@ -1,7 +1,9 @@
 import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../components/AuthLayout';
+import { useAuth } from '../hooks/useAuth';
+import { getDashboardPath } from '../utils/roleRedirect';
 
 function GoogleIcon() {
   return (
@@ -34,6 +36,8 @@ function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [authError, setAuthError] = useState('');
+  const { login } = useAuth();
+  const navigate = useNavigate();
 
   function validate() {
     const nextErrors = {};
@@ -48,7 +52,7 @@ function LoginPage() {
     return nextErrors;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setAuthError('');
     const validationErrors = validate();
@@ -56,10 +60,16 @@ function LoginPage() {
     if (Object.keys(validationErrors).length > 0) return;
 
     setIsLoading(true);
-    setTimeout(() => {
+    try {
+      const user = await login({ email, password });
+      navigate(getDashboardPath(user.role), { replace: true });
+    } catch (error) {
+      setAuthError(
+        error.response?.data?.message || 'Unable to sign in. Please check your credentials.'
+      );
+    } finally {
       setIsLoading(false);
-      setAuthError('Invalid email or password. (Authentication API not yet connected.)');
-    }, 600);
+    }
   }
 
   return (
