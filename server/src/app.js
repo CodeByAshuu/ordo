@@ -15,6 +15,10 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+app.get('/', (_req, res) => {
+  res.status(200).json({ success: true, message: 'Ordo API' });
+});
+
 app.use('/api', apiRoutes);
 
 app.use(notFoundHandler);

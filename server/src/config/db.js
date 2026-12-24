@@ -10,23 +10,21 @@ const READY_STATES = {
 
 /**
  * Connects to MongoDB using Mongoose.
- * Logs a warning instead of crashing if MONGO_URI is missing or unreachable
- * so the server can still report health status during initial setup.
+ * Throws if MONGO_URI/MONGODB_URI is missing or the connection fails
+ * so the server does not start accepting requests without a database.
  */
 export async function connectDatabase() {
   if (!env.mongoUri) {
-    console.warn('MONGO_URI is not set. Skipping MongoDB connection.');
-    return false;
+    throw new Error('MONGO_URI (or MONGODB_URI) is not set in server/.env');
   }
 
-  try {
-    await mongoose.connect(env.mongoUri);
-    console.log(`MongoDB connected: ${mongoose.connection.host}`);
-    return true;
-  } catch (error) {
-    console.error(`MongoDB connection error: ${error.message}`);
-    return false;
-  }
+  const connection = await mongoose.connect(env.mongoUri);
+  console.log(`MongoDB connected: ${connection.connection.host}`);
+  return connection;
+}
+
+export async function disconnectDatabase() {
+  await mongoose.connection.close();
 }
 
 export function getDatabaseStatus() {
