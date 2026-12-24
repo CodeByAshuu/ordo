@@ -3,11 +3,10 @@ import { ApiResponse } from '../utils/ApiResponse.js';
 
 export function getHealth(_req, res) {
   const healthData = {
-    api: 'ok',
-    server: 'running',
+    status: 'healthy',
     database: getDatabaseStatus(),
     timestamp: new Date().toISOString(),
   };
 
-  res.status(200).json(new ApiResponse(200, healthData, 'Ordo API is healthy'));
+  res.status(200).json(new ApiResponse(200, healthData, 'Ordo API is running'));
 }
