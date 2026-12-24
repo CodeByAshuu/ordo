@@ -43,6 +43,10 @@ const tokenSchema = new mongoose.Schema(
 );
 
 tokenSchema.index({ queue: 1, tokenNumber: 1 }, { unique: true });
+tokenSchema.index(
+  { queue: 1 },
+  { unique: true, partialFilterExpression: { status: 'serving' } }
+);
 tokenSchema.index({ queue: 1, status: 1 });
 tokenSchema.index({ queue: 1, customer: 1, status: 1 });
 
