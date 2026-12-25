@@ -101,7 +101,7 @@ function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    loadAllData();
+    Promise.resolve().then(() => loadAllData());
   }, [loadAllData]);
 
   useEffect(() => {
@@ -115,7 +115,7 @@ function AdminDashboard() {
       socket.off('queue:updated', handleUpdate);
       socket.disconnect();
     };
-  }, [queues.length, loadAllData]);
+  }, [queues, loadAllData]);
 
   async function handleCreateQueue(e) {
     e.preventDefault();
