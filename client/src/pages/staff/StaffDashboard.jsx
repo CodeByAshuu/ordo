@@ -78,12 +78,12 @@ function StaffDashboard() {
   }, []);
 
   useEffect(() => {
-    loadQueues();
+    Promise.resolve().then(() => loadQueues());
   }, [loadQueues]);
 
   useEffect(() => {
     if (selectedQueueId) {
-      loadQueueDetails(selectedQueueId);
+      Promise.resolve().then(() => loadQueueDetails(selectedQueueId));
     }
   }, [selectedQueueId, loadQueueDetails]);
 

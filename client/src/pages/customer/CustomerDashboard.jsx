@@ -83,7 +83,7 @@ function CustomerDashboard() {
   }, []);
 
   useEffect(() => {
-    loadDashboardData();
+    Promise.resolve().then(() => loadDashboardData());
   }, [loadDashboardData]);
 
   useEffect(() => {
@@ -113,7 +113,7 @@ function CustomerDashboard() {
       socket.off('queue:updated', handleQueueUpdate);
       socket.disconnect();
     };
-  }, [queues.length, loadDashboardData]);
+  }, [queues, loadDashboardData]);
 
   async function handleJoinQueue(queueId) {
     setError('');
