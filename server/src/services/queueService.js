@@ -1,5 +1,6 @@
 import Queue from '../models/Queue.js';
 import Token, { ACTIVE_TOKEN_STATUSES } from '../models/Token.js';
+import { emitQueueEvent } from '../sockets/index.js';
 import { ApiError } from '../utils/ApiError.js';
 
 const DEFAULT_SERVICE_TIME_MINUTES = 5;
@@ -112,6 +113,9 @@ export async function joinQueue({ queueId, customerId }) {
       joinedAt: new Date(),
     });
 
+    emitQueueEvent(queueId, 'token:joined', { token });
+    emitQueueEvent(queueId, 'queue:updated', { status: updatedQueue.status });
+
     return token;
   } catch (error) {
     if (error.code === 11000) {
@@ -154,6 +158,13 @@ export async function updateQueueStatus({ queueId, nextStatus }) {
 
   queue.status = nextStatus;
   await queue.save();
+
+  if (nextStatus === 'paused') {
+    emitQueueEvent(queueId, 'queue:paused', { status: queue.status });
+  } else if (nextStatus === 'active') {
+    emitQueueEvent(queueId, 'queue:resumed', { status: queue.status });
+  }
+  emitQueueEvent(queueId, 'queue:updated', { status: queue.status });
 
   return queue;
 }

@@ -1,5 +1,6 @@
 import Queue from '../models/Queue.js';
 import Token from '../models/Token.js';
+import { emitQueueEvent } from '../sockets/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { updateQueueStatus } from './queueService.js';
 
@@ -115,6 +116,9 @@ export async function callNextToken(queueId, staffId) {
     throw new ApiError(404, 'No waiting tokens in this queue.');
   }
 
+  emitQueueEvent(queueId, 'token:called', { token: nextToken });
+  emitQueueEvent(queueId, 'queue:updated');
+
   return nextToken;
 }
 
@@ -130,6 +134,9 @@ export async function markCurrentTokenServed(queueId, staffId) {
   if (!servedToken) {
     throw new ApiError(404, 'No token is currently being served.');
   }
+
+  emitQueueEvent(queueId, 'token:served', { token: servedToken });
+  emitQueueEvent(queueId, 'queue:updated');
 
   return servedToken;
 }
@@ -147,6 +154,9 @@ export async function skipCurrentToken(queueId, staffId) {
     throw new ApiError(404, 'No token is currently being served.');
   }
 
+  emitQueueEvent(queueId, 'token:skipped', { token: skippedToken });
+  emitQueueEvent(queueId, 'queue:updated');
+
   return skippedToken;
 }
 
@@ -160,6 +170,8 @@ export async function recallCurrentToken(queueId, staffId) {
   if (!currentToken) {
     throw new ApiError(404, 'No token is currently being served.');
   }
+
+  emitQueueEvent(queueId, 'token:called', { token: currentToken, recalled: true });
 
   return {
     token: currentToken,

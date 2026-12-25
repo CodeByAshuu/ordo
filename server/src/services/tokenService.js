@@ -1,4 +1,5 @@
 import Token, { ACTIVE_TOKEN_STATUSES } from '../models/Token.js';
+import { emitQueueEvent } from '../sockets/index.js';
 import { ApiError } from '../utils/ApiError.js';
 
 const DEFAULT_SERVICE_TIME_MINUTES = 5;
@@ -83,6 +84,9 @@ export async function cancelToken({ tokenId, customerId }) {
 
   token.status = 'cancelled';
   await token.save();
+
+  emitQueueEvent(token.queue, 'token:cancelled', { token });
+  emitQueueEvent(token.queue, 'queue:updated');
 
   return token;
 }
