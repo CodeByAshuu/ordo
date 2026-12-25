@@ -21,6 +21,7 @@ import {
   serveCurrentTokenRequest,
   skipCurrentTokenRequest,
 } from '../../services/staffService';
+import { createSocketConnection } from '../../services/socket';
 
 function StatusBadge({ status }) {
   const styles = {
@@ -85,6 +86,36 @@ function StaffDashboard() {
       loadQueueDetails(selectedQueueId);
     }
   }, [selectedQueueId, loadQueueDetails]);
+
+  useEffect(() => {
+    if (!selectedQueueId) return;
+    const socket = createSocketConnection();
+
+    const joinRoom = () => {
+      socket.emit('queue:join-room', selectedQueueId);
+    };
+
+    const handleQueueUpdate = () => {
+      loadQueues();
+      loadQueueDetails(selectedQueueId);
+    };
+
+    socket.on('connect', () => {
+      joinRoom();
+      handleQueueUpdate();
+    });
+    socket.on('queue:updated', handleQueueUpdate);
+
+    if (socket.connected) {
+      joinRoom();
+    }
+
+    return () => {
+      socket.emit('queue:leave-room', selectedQueueId);
+      socket.off('queue:updated', handleQueueUpdate);
+      socket.disconnect();
+    };
+  }, [selectedQueueId, loadQueues, loadQueueDetails]);
 
   async function runAction(actionKey, fn, confirmMessage) {
     if (confirmMessage && !window.confirm(confirmMessage)) return;
