@@ -17,6 +17,7 @@ import {
   getQueuesRequest,
   joinQueueRequest,
 } from '../../services/customerService';
+import { createSocketConnection } from '../../services/socket';
 
 function QueueStatusBadge({ status }) {
   const styles = {
@@ -84,6 +85,35 @@ function CustomerDashboard() {
   useEffect(() => {
     loadDashboardData();
   }, [loadDashboardData]);
+
+  useEffect(() => {
+    const socket = createSocketConnection();
+
+    const joinActiveRooms = () => {
+      queues.forEach((q) => {
+        socket.emit('queue:join-room', q._id);
+      });
+    };
+
+    const handleQueueUpdate = () => {
+      loadDashboardData();
+    };
+
+    socket.on('connect', () => {
+      joinActiveRooms();
+      loadDashboardData();
+    });
+    socket.on('queue:updated', handleQueueUpdate);
+
+    if (socket.connected) {
+      joinActiveRooms();
+    }
+
+    return () => {
+      socket.off('queue:updated', handleQueueUpdate);
+      socket.disconnect();
+    };
+  }, [queues.length, loadDashboardData]);
 
   async function handleJoinQueue(queueId) {
     setError('');
